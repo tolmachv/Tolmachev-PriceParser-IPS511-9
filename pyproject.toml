@@ -1,0 +1,15 @@
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["sources/price_tracker"]
+check_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["sources/tests"]
+pythonpath = ["sources"]

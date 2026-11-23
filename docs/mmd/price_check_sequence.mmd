@@ -1,0 +1,32 @@
+sequenceDiagram
+    autonumber
+    actor U as Пользователь
+    participant S as APScheduler
+    participant C as Проверка цен (python)
+    participant D as PostgreSQL
+    participant P as Парсер
+    participant M as Интернет-магазин
+    participant T as Telegram Bot API
+
+    S->>C: Запустить проверку по расписанию
+    C->>D: Получить товары и сохранённые цены
+    D-->>C: Ссылки и старые цены
+    loop Для каждого товара
+        C->>P: Проверить цену по ссылке
+        P->>M: HTTP GET через requests
+        M-->>P: HTML страницы
+        Note over P: BeautifulSoup достаёт цену из HTML
+        P-->>C: Новая цена или ошибка
+        alt Цена получена
+            C->>D: Записать цену в историю (SQLAlchemy)
+            alt Цена изменилась
+                C->>D: Обновить текущую цену
+                C->>T: sendMessage со старой и новой ценой
+                T-->>U: Уведомление в telegram
+            else Цена прежняя
+                Note over C: Уведомление не отправляем
+            end
+        else Не удалось получить цену
+            Note over C: Не заменяем цену нулём, ждём следующую проверку
+        end
+    end

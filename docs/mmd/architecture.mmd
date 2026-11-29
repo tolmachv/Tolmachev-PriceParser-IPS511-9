@@ -1,22 +1,20 @@
-flowchart TD
-    U["Пользователь"] <-->|"сообщения"| TG["telegram"]
-    TG <-->|"сообщения через интернет"| API["Telegram Bot API"]
-
-    subgraph PY["Наше приложение на python"]
-        B["aiogram: команды и сообщения"]
-        P["Парсер: requests + BeautifulSoup"]
-        DB["SQLAlchemy: работа с БД"]
-        S["APScheduler: время проверки"]
-        C["price_checker: сравнение цен"]
+flowchart LR
+    U["Пользователь"] <-->|"Сообщения"| TG["Telegram Bot API"]
+    subgraph APP["Наше приложение на python"]
+        H["aiogram: обработчики сообщений"]
+        P["ProductParser: requests + BeautifulSoup"]
+        R["ProductRepository: SQLAlchemy"]
+        S["APScheduler: расписание"]
+        C["PriceChecker: сравнение цен"]
+        N["NotificationService: отправка сообщения"]
     end
-
-    B <-->|"getUpdates / sendMessage"| API
-    B -->|"ссылка на товар"| P
-    B -->|"сохранить товар"| DB
-    S -->|"запустить проверку"| C
-    C -->|"запросить новую цену"| P
-    C <-->|"получить старую и сохранить новую цену"| DB
-    C -->|"если цена изменилась"| B
-    P -->|"HTTP GET"| SHOP["Страница интернет-магазина"]
-    SHOP -->|"HTML страницы"| P
-    DB <-->|"SQL-запросы"| PG[("PostgreSQL")]
+    TG <-->|"getUpdates / sendMessage"| H
+    H -->|"Проверить ссылку"| P
+    H -->|"Сохранить товар"| R
+    S -->|"Запустить проверку"| C
+    C --> P
+    C <--> R
+    C -->|"Если цена изменилась"| N
+    N --> TG
+    P <-->|"HTTP GET / HTML"| SHOP["Страница интернет-магазина"]
+    R <-->|"SQL"| DB[("PostgreSQL")]

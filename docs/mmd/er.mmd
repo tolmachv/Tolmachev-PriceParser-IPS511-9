@@ -1,0 +1,23 @@
+erDiagram
+    USERS ||--o{ PRODUCTS : отслеживает
+    PRODUCTS ||--o{ PRICE_HISTORY : история
+    USERS {
+        int id PK
+        bigint telegram_id UK
+        string username
+    }
+    PRODUCTS {
+        int id PK
+        int user_id FK
+        string name
+        string url
+        decimal current_price
+        string currency
+        datetime checked_at
+    }
+    PRICE_HISTORY {
+        int id PK
+        int product_id FK
+        decimal price
+        datetime checked_at
+    }

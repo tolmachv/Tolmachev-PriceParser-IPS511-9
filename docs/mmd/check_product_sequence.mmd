@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor U as Пользователь
+    participant T as Telegram Bot API
+    participant A as aiogram
+    participant P as ProductParser
+    participant M as Сайт магазина
+    U->>T: /check https://...
+    A->>T: getUpdates (long polling)
+    T-->>A: Сообщение с командой
+    A->>P: get_product_info(url)
+    Note over A,P: Вызов через asyncio.to_thread
+    P->>M: HTTP GET (requests)
+    M-->>P: HTML страницы
+    Note over P: BeautifulSoup разбирает HTML
+    alt Цена и валюта найдены
+        P-->>A: ProductInfo
+        A->>T: sendMessage с названием и ценой
+        T-->>U: Ответ бота
+    else Не удалось получить данные
+        P-->>A: Ошибка
+        A->>T: sendMessage с описанием проблемы
+        T-->>U: Сообщение об ошибке
+    end

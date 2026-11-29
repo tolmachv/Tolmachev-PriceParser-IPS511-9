@@ -2,27 +2,27 @@ sequenceDiagram
     autonumber
     actor U as Пользователь
     participant T as Telegram Bot API
-    participant B as aiogram (python)
-    participant P as Парсер
-    participant S as Интернет-магазин
-    participant D as PostgreSQL
-
+    participant A as Обработчик aiogram
+    participant P as ProductParser
+    participant M as Магазин
+    participant R as ProductRepository
+    participant DB as PostgreSQL
     U->>T: Отправляет ссылку на товар
-    B->>T: getUpdates (long polling)
-    T-->>B: Сообщение со ссылкой
-    B->>P: Получить название и цену
-    Note over B,P: requests запускаем через asyncio.to_thread
-    P->>S: HTTP GET через requests
-    S-->>P: HTML страницы
-    Note over P: BeautifulSoup ищет название и цену
-    alt Название и цена найдены
-        P-->>B: Данные товара
-        B->>D: Сохранить товар и первую цену (SQLAlchemy)
-        D-->>B: Данные сохранены
-        B->>T: sendMessage: товар добавлен
+    T-->>A: Сообщение через long polling
+    A->>P: get_product_info(url)
+    P->>M: HTTP GET через requests
+    M-->>P: HTML страницы
+    Note over P: BeautifulSoup извлекает данные
+    alt Данные получены
+        P-->>A: Название, цена, валюта
+        A->>R: add_product(user_id, url, info)
+        R->>DB: INSERT товара и первой цены
+        DB-->>R: Успешно
+        R-->>A: Товар добавлен
+        A->>T: sendMessage: товар сохранён
         T-->>U: Подтверждение
-    else Цена не найдена
-        P-->>B: Ошибка получения цены
-        B->>T: sendMessage: не получилось добавить товар
-        T-->>U: Сообщение об ошибке
+    else Ошибка парсинга
+        P-->>A: Не получилось получить цену
+        A->>T: sendMessage: ошибка
+        T-->>U: Сообщение
     end

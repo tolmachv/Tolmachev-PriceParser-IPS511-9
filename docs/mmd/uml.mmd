@@ -1,26 +1,51 @@
 classDiagram
-    direction LR
-
+    direction TB
     class User {
         +int id
         +int telegram_id
         +str username
     }
-
     class Product {
         +int id
         +int user_id
         +str name
         +str url
         +Decimal current_price
+        +str currency
     }
-
     class PriceHistory {
         +int id
         +int product_id
         +Decimal price
         +datetime checked_at
     }
-
+    class ProductInfo {
+        +str name
+        +Decimal price
+        +str currency
+    }
+    class ProductParser {
+        +get_product_info(url) ProductInfo
+        +extract_product_info(html) ProductInfo
+    }
+    class ProductRepository {
+        +add_product(user_id, url, info)
+        +get_products(user_id)
+        +get_all_products()
+        +save_checked_price(product_id, price)
+    }
+    class PriceChecker {
+        +check_product(product_id)
+        +check_all_products()
+    }
+    class NotificationService {
+        +send_price_changed(telegram_id, product)
+    }
     User "1" --> "0..*" Product : отслеживает
-    Product "1" --> "0..*" PriceHistory : история проверок
+    Product "1" --> "0..*" PriceHistory : история
+    ProductParser ..> ProductInfo : возвращает
+    ProductRepository ..> Product : хранит
+    ProductRepository ..> PriceHistory : записывает
+    PriceChecker ..> ProductParser : получает цену
+    PriceChecker ..> ProductRepository : читает и сохраняет
+    PriceChecker ..> NotificationService : уведомляет

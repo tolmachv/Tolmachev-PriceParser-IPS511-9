@@ -5,3 +5,21 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+
+# настройки и токены
+.env
+.env.*
+!.env.example
+
+# node
+node_modules/
+
+# ide
+.vscode/
+.idea/
+
+# временные файлы
+*.log
+~$*.docx
+.DS_Store
+Thumbs.db

@@ -12,6 +12,26 @@ jobs:
   checks:
     runs-on: ubuntu-latest
 
+    env:
+      DB_PASSWORD: ci_test_password
+      PYTHONPATH: sources
+      RUN_DB_TESTS: "1"
+
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_DB: price_tracker
+          POSTGRES_USER: tracker
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tracker -d price_tracker"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -32,6 +52,12 @@ jobs:
 
       - name: Mypy
         run: mypy
+
+      - name: Migrations
+        run: alembic upgrade head
+
+      - name: Check migrations
+        run: alembic check
 
       - name: Tests
         run: python -m pytest -v

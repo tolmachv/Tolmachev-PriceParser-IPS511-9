@@ -46,7 +46,7 @@ async def check(message: Message, command: CommandObject) -> None:
     except ValueError as error:
         await message.answer(str(error))
         return
-    except (requests.RequestException, InvalidOperation):
+    except requests.RequestException, InvalidOperation:
         await message.answer("Не удалось получить цену товара")
         return
 

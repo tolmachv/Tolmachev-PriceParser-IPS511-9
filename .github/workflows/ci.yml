@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Ruff
+        run: ruff check sources
+
+      - name: Format
+        run: ruff format --check sources
+
+      - name: Mypy
+        run: mypy
+
+      - name: Tests
+        run: python -m pytest -v
+
+      - name: Setup node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install npm packages
+        run: npm ci
+
+      - name: Spellcheck
+        run: npm run spellcheck

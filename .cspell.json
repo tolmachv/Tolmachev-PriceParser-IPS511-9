@@ -9,7 +9,8 @@
     "aiogram",
     "asyncio",
     "dataclass",
-    "парсинга"
+    "парсинга",
+    "sessionmaker"
 ],
   "useGitignore": true,
   "files": [

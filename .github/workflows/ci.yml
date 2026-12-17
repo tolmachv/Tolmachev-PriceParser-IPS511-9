@@ -25,10 +25,10 @@ jobs:
         run: python -m pip install -r requirements-dev.txt
 
       - name: Ruff
-        run: ruff check sources
+        run: ruff check sources migrations
 
       - name: Format
-        run: ruff format --check sources
+        run: ruff format --check sources migrations
 
       - name: Mypy
         run: mypy

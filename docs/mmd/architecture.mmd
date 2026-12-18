@@ -1,0 +1,28 @@
+flowchart LR
+    U["Пользователь"] <-->|"Сообщения"| T["Telegram Bot API"]
+    subgraph D["Docker Compose"]
+        subgraph B["Контейнер bot"]
+            H["main.py: aiogram и меню"]
+            M["Monitor: повторная проверка"]
+            H -->|"Запускает задачу asyncio"| M
+        end
+        subgraph AP["Контейнер api"]
+            A["FastAPI: создание, чтение, изменение, удаление"]
+        end
+        P["ProductParser: чтение HTML"]
+        R["ProductRepository: работа с БД"]
+        DB[("PostgreSQL")]
+        MG["migrate: Alembic"]
+        H --> P
+        H --> R
+        M --> P
+        M --> R
+        A --> P
+        A --> R
+        R <-->|"SQLAlchemy + psycopg"| DB
+        MG -->|"Создание и изменение таблиц"| DB
+    end
+    W["Swagger / HTTP-клиент"] <-->|"HTTP + ключ"| A
+    T <-->|"getUpdates / sendMessage"| H
+    M -->|"sendMessage при изменении"| T
+    P <-->|"HTTP GET / HTML"| S["books.toscrape.com"]

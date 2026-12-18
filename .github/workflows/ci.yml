@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+
+    env:
+      DB_PASSWORD: ci_test_password
+      PYTHONPATH: sources
+      RUN_DB_TESTS: "1"
+
+    services:
+      db:
+        image: postgres:18
+        env:
+          POSTGRES_DB: price_tracker
+          POSTGRES_USER: tracker
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tracker -d price_tracker"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Ruff
+        run: ruff check sources migrations
+
+      - name: Format
+        run: ruff format --check sources migrations
+
+      - name: Mypy
+        run: mypy
+
+      - name: Migrations
+        run: alembic upgrade head
+
+      - name: Check migrations
+        run: alembic check
+
+      - name: Tests
+        run: python -m pytest -v
+
+      - name: Setup node
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install npm packages
+        run: npm ci
+
+      - name: Spellcheck
+        run: npm run spellcheck
+
+      - name: Check Docker Compose
+        env:
+          BOT_TOKEN: test_token
+          API_KEY: test_key
+        run: docker compose config --quiet
+
+      - name: Build Docker image
+        run: docker build -t price-tracker:ci .
+
+      - name: Check Docker image
+        run: |
+          docker run --rm price-tracker:ci python -c \
+            "from price_tracker.api import app; from price_tracker.main import dp"

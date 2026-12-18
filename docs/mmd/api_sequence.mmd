@@ -1,0 +1,36 @@
+sequenceDiagram
+    participant W as HTTP-клиент / Swagger
+    participant A as FastAPI
+    participant P as ProductParser
+    participant S as Сайт
+    participant R as ProductRepository
+    participant DB as PostgreSQL
+    W->>A: POST /products с X-API-Key и ссылкой
+    alt Ключ отсутствует или неверный
+        A-->>W: 401
+    else Ключ верный
+        alt Некорректные данные
+            A-->>W: 422
+        else Данные прошли проверку Pydantic
+            A->>P: get_product_info(url)
+            P->>S: HTTP GET
+            S-->>P: HTML
+            alt Данные получены
+                P-->>A: ProductInfo
+                A->>R: add_product для telegram_id 0
+                R->>DB: Сохранение товара и истории
+                alt Товар уже добавлен
+                    R-->>A: None
+                    A-->>W: 409
+                else Товар создан
+                    R-->>A: ID товара
+                    A->>R: get_product(0, product_id)
+                    R-->>A: Product
+                    A-->>W: 201 и ProductResponse
+                end
+            else Ошибка получения цены
+                P-->>A: Ошибка
+                A-->>W: 400 или 502
+            end
+        end
+    end

@@ -1,0 +1,37 @@
+sequenceDiagram
+    actor U as Пользователь
+    participant M as Monitor
+    participant R as ProductRepository
+    participant DB as PostgreSQL
+    participant P as ProductParser
+    participant S as Сайт
+    participant T as Telegram Bot API
+    loop Пока работает бот
+        M->>R: get_tracked_products()
+        R->>DB: SELECT товаров и telegram_id больше 0
+        DB-->>R: Товары и владельцы
+        R-->>M: Список для проверки
+        loop Для каждого товара
+            M->>P: get_product_info(url)
+            P->>S: HTTP GET
+            S-->>P: HTML страницы
+            alt Ошибка получения данных
+                P-->>M: Ошибка
+                Note over M: Старая цена остаётся в БД
+            else Данные получены и валюта совпадает
+                P-->>M: ProductInfo
+                M->>R: update_price(product_id, new_price)
+                R->>DB: UPDATE времени проверки
+                alt Цена изменилась
+                    R->>DB: UPDATE цены и INSERT истории
+                    R-->>M: Старая цена
+                    M->>T: sendMessage со старой и новой ценой
+                    T-->>U: Уведомление
+                else Цена не изменилась или товар удалён
+                    R-->>M: None
+                    Note over M: Уведомление не отправляется
+                end
+            end
+        end
+        Note over M: asyncio.sleep(интервал)
+    end

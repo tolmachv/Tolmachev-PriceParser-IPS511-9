@@ -1,0 +1,21 @@
+sequenceDiagram
+    actor U as Пользователь
+    participant T as Telegram Bot API
+    participant A as aiogram
+    participant P as ProductParser
+    participant S as Сайт
+    U->>T: Команда /check или кнопка и ссылка
+    A->>T: getUpdates
+    T-->>A: Сообщение
+    A->>P: get_product_info(url) через asyncio.to_thread
+    P->>S: HTTP GET
+    S-->>P: HTML
+    alt Название и цена найдены
+        P-->>A: ProductInfo
+        A->>T: sendMessage с ценой
+        T-->>U: Название, цена и ссылка
+    else Ошибка получения данных
+        P-->>A: Ошибка
+        A->>T: sendMessage с описанием проблемы
+        T-->>U: Сообщение об ошибке
+    end

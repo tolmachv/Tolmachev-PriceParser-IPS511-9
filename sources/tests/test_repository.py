@@ -82,3 +82,22 @@ def test_other_user_product(repo, user_id, info):
     assert not repo.remove_product(other_user, product_id)
     assert repo.get_history(other_user, product_id) == []
     assert len(repo.get_products(user_id)) == 1
+
+
+def test_update_price(repo, user_id, info):
+    product_id = repo.add_product(user_id, "test", "https://example.com/book", info)
+
+    new_price = Decimal("20.00")
+
+    assert repo.update_price(product_id, new_price) == info.price
+
+    product = repo.get_product(user_id, product_id)
+    history = repo.get_history(user_id, product_id)
+
+    assert product.current_price == new_price
+    assert len(history) == 2
+    assert history[0].price == new_price
+    assert history[1].price == info.price
+
+    assert repo.update_price(product_id, new_price) is None
+    assert len(repo.get_history(user_id, product_id)) == 2

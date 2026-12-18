@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+from contextlib import suppress
 from decimal import InvalidOperation
 
 import requests
@@ -10,6 +11,7 @@ from aiogram.types import Message
 from dotenv import load_dotenv
 from sqlalchemy.exc import SQLAlchemyError
 
+from price_tracker.monitor import Monitor
 from price_tracker.parser import ProductInfo, ProductParser
 from price_tracker.repository import ProductRepository
 
@@ -240,8 +242,25 @@ async def main() -> None:
 
     logging.basicConfig(level=logging.INFO)
 
+    interval = int(os.getenv("CHECK_INTERVAL", "1800"))
+
+    if interval <= 0:
+        raise ValueError("Интервал должен быть больше нуля")
+
     bot = Bot(token=token)
-    await dp.start_polling(bot)
+    monitor = Monitor(repo, parser)
+
+    task = asyncio.create_task(monitor.run(bot, interval))
+
+    try:
+        await dp.start_polling(bot, close_bot_session=False)
+    finally:
+        task.cancel()
+
+        with suppress(asyncio.CancelledError):
+            await task
+
+        await bot.session.close()
 
 
 if __name__ == "__main__":

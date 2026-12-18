@@ -120,3 +120,36 @@ class ProductRepository:
             )
 
             return list(session.scalars(query).all())
+
+    def get_product(self, telegram_id: int, product_id: int) -> Product | None:
+        with Session() as session:
+            return session.scalar(
+                select(Product)
+                .join(User)
+                .where(
+                    User.telegram_id == telegram_id,
+                    Product.id == product_id,
+                )
+            )
+
+    def update_product(
+        self, telegram_id: int, product_id: int, name: str
+    ) -> Product | None:
+        with Session() as session:
+            product = session.scalar(
+                select(Product)
+                .join(User)
+                .where(
+                    User.telegram_id == telegram_id,
+                    Product.id == product_id,
+                )
+            )
+
+            if product is None:
+                return None
+
+            product.name = name
+            session.commit()
+            session.refresh(product)
+
+            return product

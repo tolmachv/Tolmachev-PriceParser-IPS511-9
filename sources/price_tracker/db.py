@@ -12,7 +12,7 @@ def get_url() -> URL:
         "postgresql+psycopg",
         username="tracker",
         password=os.getenv("DB_PASSWORD"),
-        host="localhost",
+        host=os.getenv("DB_HOST", "localhost"),
         port=5432,
         database="price_tracker",
     )

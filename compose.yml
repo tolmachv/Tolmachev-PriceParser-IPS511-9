@@ -10,6 +10,56 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "tracker", "-d", "price_tracker"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  migrate:
+    build: .
+    image: price-tracker:local
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    command: ["alembic", "upgrade", "head"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  bot:
+    image: price-tracker:local
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      BOT_TOKEN: ${BOT_TOKEN:?Set BOT_TOKEN}
+      CHECK_INTERVAL: ${CHECK_INTERVAL:-1800}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  api:
+    image: price-tracker:local
+    pull_policy: never
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+      API_KEY: ${API_KEY:?Set API_KEY}
+    command:
+      - uvicorn
+      - price_tracker.api:app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   postgres_data:

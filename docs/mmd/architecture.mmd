@@ -1,20 +1,28 @@
 flowchart LR
-    U["Пользователь"] <-->|"Сообщения"| TG["Telegram Bot API"]
-    subgraph APP["Наше приложение на python"]
-        H["aiogram: обработчики сообщений"]
-        P["ProductParser: requests + BeautifulSoup"]
-        R["ProductRepository: SQLAlchemy"]
-        S["APScheduler: расписание"]
-        C["PriceChecker: сравнение цен"]
-        N["NotificationService: отправка сообщения"]
+    U["Пользователь"] <-->|"Сообщения"| T["Telegram Bot API"]
+    subgraph D["Docker Compose"]
+        subgraph B["Контейнер bot"]
+            H["main.py: aiogram и меню"]
+            M["Monitor: повторная проверка"]
+            H -->|"Запускает задачу asyncio"| M
+        end
+        subgraph AP["Контейнер api"]
+            A["FastAPI: создание, чтение, изменение, удаление"]
+        end
+        P["ProductParser: чтение HTML"]
+        R["ProductRepository: работа с БД"]
+        DB[("PostgreSQL")]
+        MG["migrate: Alembic"]
+        H --> P
+        H --> R
+        M --> P
+        M --> R
+        A --> P
+        A --> R
+        R <-->|"SQLAlchemy + psycopg"| DB
+        MG -->|"Создание и изменение таблиц"| DB
     end
-    TG <-->|"getUpdates / sendMessage"| H
-    H -->|"Проверить ссылку"| P
-    H -->|"Сохранить товар"| R
-    S -->|"Запустить проверку"| C
-    C --> P
-    C <--> R
-    C -->|"Если цена изменилась"| N
-    N --> TG
-    P <-->|"HTTP GET / HTML"| SHOP["Страница интернет-магазина"]
-    R <-->|"SQL"| DB[("PostgreSQL")]
+    W["Swagger / HTTP-клиент"] <-->|"HTTP + ключ"| A
+    T <-->|"getUpdates / sendMessage"| H
+    M -->|"sendMessage при изменении"| T
+    P <-->|"HTTP GET / HTML"| S["books.toscrape.com"]

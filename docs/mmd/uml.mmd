@@ -1,9 +1,12 @@
 classDiagram
     direction TB
+    class Base {
+        <<DeclarativeBase>>
+    }
     class User {
         +int id
         +int telegram_id
-        +str username
+        +username
     }
     class Product {
         +int id
@@ -12,6 +15,7 @@ classDiagram
         +str url
         +Decimal current_price
         +str currency
+        +datetime checked_at
     }
     class PriceHistory {
         +int id
@@ -29,23 +33,29 @@ classDiagram
         +extract_product_info(html) ProductInfo
     }
     class ProductRepository {
-        +add_product(user_id, url, info)
-        +get_products(user_id)
-        +get_all_products()
-        +save_checked_price(product_id, price)
+        +register(telegram_id, username)
+        +add_product(telegram_id, username, url, info)
+        +get_products(telegram_id)
+        +get_product(telegram_id, product_id)
+        +update_product(telegram_id, product_id, name)
+        +remove_product(telegram_id, product_id)
+        +get_history(telegram_id, product_id)
+        +get_tracked_products()
+        +update_price(product_id, new_price)
     }
-    class PriceChecker {
-        +check_product(product_id)
-        +check_all_products()
+    class Monitor {
+        +check_prices(bot)
+        +run(bot, interval)
     }
-    class NotificationService {
-        +send_price_changed(telegram_id, product)
-    }
-    User "1" --> "0..*" Product : отслеживает
-    Product "1" --> "0..*" PriceHistory : история
+    Base <|-- User
+    Base <|-- Product
+    Base <|-- PriceHistory
+    User "1" --> "0..*" Product : владеет
+    Product "1" --> "0..*" PriceHistory : имеет историю
     ProductParser ..> ProductInfo : возвращает
-    ProductRepository ..> Product : хранит
+    ProductRepository ..> ProductInfo : принимает
+    ProductRepository ..> User : сохраняет
+    ProductRepository ..> Product : читает и сохраняет
     ProductRepository ..> PriceHistory : записывает
-    PriceChecker ..> ProductParser : получает цену
-    PriceChecker ..> ProductRepository : читает и сохраняет
-    PriceChecker ..> NotificationService : уведомляет
+    Monitor --> ProductParser : получает цену
+    Monitor --> ProductRepository : хранит результаты

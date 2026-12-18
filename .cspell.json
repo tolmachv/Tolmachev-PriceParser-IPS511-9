@@ -10,7 +10,8 @@
     "asyncio",
     "dataclass",
     "парсинга",
-    "sessionmaker"
+    "sessionmaker",
+    "psycopg"
 ],
   "useGitignore": true,
   "files": [

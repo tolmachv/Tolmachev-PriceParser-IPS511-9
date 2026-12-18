@@ -1,6 +1,6 @@
 erDiagram
-    USERS ||--o{ PRODUCTS : отслеживает
-    PRODUCTS ||--o{ PRICE_HISTORY : история
+    USERS ||--o{ PRODUCTS : владеет
+    PRODUCTS ||--o{ PRICE_HISTORY : имеет
     USERS {
         int id PK
         bigint telegram_id UK

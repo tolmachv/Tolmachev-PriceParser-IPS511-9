@@ -7,10 +7,12 @@ from decimal import InvalidOperation
 import requests
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandObject, CommandStart
+from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 from dotenv import load_dotenv
 from sqlalchemy.exc import SQLAlchemyError
 
+from price_tracker.menu import Menu, keyboard
 from price_tracker.monitor import Monitor
 from price_tracker.parser import ProductInfo, ProductParser
 from price_tracker.repository import ProductRepository
@@ -46,7 +48,9 @@ def get_id(command: CommandObject) -> int | None:
 
 
 @dp.message(CommandStart())
-async def start(message: Message) -> None:
+async def start(message: Message, state: FSMContext) -> None:
+    await state.clear()
+
     user = message.from_user
 
     if user is None:
@@ -60,27 +64,35 @@ async def start(message: Message) -> None:
         return
 
     await message.answer(
-        "Привет! Я бот для отслеживания цен.\n"
-        "Добавь товар через /add и ссылку.\n"
-        "Список команд: /help"
+        "Привет! 👋\n\n"
+        "Я помогу тебе следить за ценами на товары.\n\n"
+        "Добавь ссылку на товар, а когда цена изменится, "
+        "я пришлю уведомление.\n\n"
+        "Выбери нужное действие в меню.",
+        reply_markup=keyboard,
     )
 
 
 @dp.message(Command("help"))
-async def help_command(message: Message) -> None:
+@dp.message(F.text == "ℹ️ Помощь")
+async def help_command(message: Message, state: FSMContext) -> None:
+    await state.clear()
+
     await message.answer(
-        "/start - начать работу\n"
-        "/check - узнать цену по ссылке\n"
-        "/add - добавить товар\n"
-        "/list - мои товары\n"
-        "/remove - удалить товар по ID\n"
-        "/history - история цен по ID\n\n"
-        "Пока поддерживается books.toscrape.com"
+        "Как пользоваться ботом?\n\n"
+        "1. Добавь ссылку на товар.\n"
+        "2. Бот сохранит его и будет проверять цену.\n"
+        "3. При изменении цены придёт уведомление.\n\n"
+        "Также можно посмотреть историю цен или удалить товар.\n\n"
+        "Пока поддерживается books.toscrape.com",
+        reply_markup=keyboard,
     )
 
 
 @dp.message(Command("check"))
-async def check(message: Message, command: CommandObject) -> None:
+async def check(message: Message, command: CommandObject, state: FSMContext) -> None:
+    await state.clear()
+
     if not command.args:
         await message.answer("Отправь /check и ссылку")
         return
@@ -97,7 +109,9 @@ async def check(message: Message, command: CommandObject) -> None:
 
 
 @dp.message(Command("add"))
-async def add(message: Message, command: CommandObject) -> None:
+async def add(message: Message, command: CommandObject, state: FSMContext) -> None:
+    await state.clear()
+
     user = message.from_user
 
     if user is None:
@@ -136,15 +150,19 @@ async def add(message: Message, command: CommandObject) -> None:
         return
 
     await message.answer(
-        f"Товар добавлен!\n\n"
+        f"Товар добавлен! ✅\n\n"
         f"ID: {product_id}\n"
         f"Название: {info.name}\n"
-        f"Цена: {info.price} {info.currency}"
+        f"Цена: {info.price} {info.currency}\n\n"
+        "Сообщу тебе, когда цена изменится."
     )
 
 
 @dp.message(Command("list"))
-async def products(message: Message) -> None:
+@dp.message(F.text == "📦 Мои товары")
+async def products(message: Message, state: FSMContext) -> None:
+    await state.clear()
+
     user = message.from_user
 
     if user is None:
@@ -162,7 +180,7 @@ async def products(message: Message) -> None:
         return
 
     for i in range(0, len(items), 10):
-        lines = ["Твои товары:\n"]
+        lines = ["📦 Твои товары:\n"]
 
         for product in items[i : i + 10]:
             lines.append(
@@ -176,7 +194,9 @@ async def products(message: Message) -> None:
 
 
 @dp.message(Command("remove"))
-async def remove(message: Message, command: CommandObject) -> None:
+async def remove(message: Message, command: CommandObject, state: FSMContext) -> None:
+    await state.clear()
+
     user = message.from_user
     product_id = get_id(command)
 
@@ -184,7 +204,7 @@ async def remove(message: Message, command: CommandObject) -> None:
         return
 
     if product_id is None:
-        await message.answer("Пример: /remove 2")
+        await message.answer("Укажи правильный ID товара")
         return
 
     try:
@@ -201,7 +221,9 @@ async def remove(message: Message, command: CommandObject) -> None:
 
 
 @dp.message(Command("history"))
-async def history(message: Message, command: CommandObject) -> None:
+async def history(message: Message, command: CommandObject, state: FSMContext) -> None:
+    await state.clear()
+
     user = message.from_user
     product_id = get_id(command)
 
@@ -209,7 +231,7 @@ async def history(message: Message, command: CommandObject) -> None:
         return
 
     if product_id is None:
-        await message.answer("Пример: /history 2")
+        await message.answer("Укажи правильный ID товара")
         return
 
     try:
@@ -223,13 +245,74 @@ async def history(message: Message, command: CommandObject) -> None:
         await message.answer("История не найдена")
         return
 
-    lines = ["История цен:\n"]
+    lines = ["📊 История цен:\n"]
 
     for item in items:
         date = item.checked_at.strftime("%d.%m.%Y %H:%M")
         lines.append(f"{date} UTC: {item.price}")
 
     await message.answer("\n".join(lines))
+
+
+@dp.message(F.text == "➕ Добавить товар")
+async def add_button(message: Message, state: FSMContext) -> None:
+    await state.set_state(Menu.waiting)
+    await state.update_data(action="add")
+    await message.answer("Отправь ссылку на товар")
+
+
+@dp.message(F.text == "🔍 Проверить цену")
+async def check_button(message: Message, state: FSMContext) -> None:
+    await state.set_state(Menu.waiting)
+    await state.update_data(action="check")
+    await message.answer("Отправь ссылку на товар")
+
+
+@dp.message(F.text == "📊 История цен")
+async def history_button(message: Message, state: FSMContext) -> None:
+    await state.set_state(Menu.waiting)
+    await state.update_data(action="history")
+    await message.answer("Введи ID товара из списка")
+
+
+@dp.message(F.text == "🗑 Удалить товар")
+async def remove_button(message: Message, state: FSMContext) -> None:
+    await state.set_state(Menu.waiting)
+    await state.update_data(action="remove")
+    await message.answer("Введи ID товара, который хочешь удалить")
+
+
+@dp.message(Command("cancel"))
+@dp.message(F.text == "Отмена")
+async def cancel(message: Message, state: FSMContext) -> None:
+    await state.clear()
+    await message.answer("Действие отменено", reply_markup=keyboard)
+
+
+@dp.message(Menu.waiting)
+async def menu_input(message: Message, state: FSMContext) -> None:
+    if not message.text:
+        await message.answer("Отправь текстовое сообщение")
+        return
+
+    data = await state.get_data()
+    action = data.get("action")
+
+    command = CommandObject(
+        command=action or "",
+        args=message.text.strip(),
+    )
+
+    await state.clear()
+
+    if action == "add":
+        await add(message, command, state)
+    elif action == "check":
+        await check(message, command, state)
+    elif action == "history":
+        await history(message, command, state)
+    elif action == "remove":
+        await remove(message, command, state)
 
 
 async def main() -> None:

@@ -11,7 +11,9 @@
     "dataclass",
     "парсинга",
     "sessionmaker",
-    "psycopg"
+    "psycopg",
+    "uvicorn",
+    "парсингом"
 ],
   "useGitignore": true,
   "files": [

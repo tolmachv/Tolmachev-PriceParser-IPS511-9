@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session as OrmSession
 
 from price_tracker.db import Session
 from price_tracker.models import PriceHistory, Product, User
@@ -11,7 +12,9 @@ from price_tracker.price_checker import price_changed
 
 
 class ProductRepository:
-    def get_user_id(self, session, telegram_id, username) -> int:
+    def get_user_id(
+        self, session: OrmSession, telegram_id: int, username: str | None
+    ) -> int:
         query = insert(User).values(
             telegram_id=telegram_id,
             username=username,
@@ -41,36 +44,29 @@ class ProductRepository:
         with Session() as session:
             user_id = self.get_user_id(session, telegram_id, username)
 
-            product = session.scalar(
-                select(Product).where(
-                    Product.user_id == user_id,
-                    Product.url == url,
+            query = (
+                insert(Product)
+                .values(
+                    user_id=user_id,
+                    name=info.name,
+                    url=url,
+                    current_price=info.price,
+                    currency=info.currency,
                 )
+                .on_conflict_do_nothing(index_elements=[Product.user_id, Product.url])
+                .returning(Product.id)
             )
 
-            if product is not None:
-                session.commit()
-                return None
+            product_id = session.execute(query).scalar_one_or_none()
 
-            product = Product(
-                user_id=user_id,
-                name=info.name,
-                url=url,
-                current_price=info.price,
-                currency=info.currency,
-            )
-
-            session.add(product)
-            session.flush()
-
-            session.add(
-                PriceHistory(
-                    product_id=product.id,
-                    price=info.price,
+            if product_id is not None:
+                session.add(
+                    PriceHistory(
+                        product_id=product_id,
+                        price=info.price,
+                    )
                 )
-            )
 
-            product_id = product.id
             session.commit()
 
             return product_id

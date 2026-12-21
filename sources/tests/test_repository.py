@@ -5,8 +5,10 @@ from uuid import uuid4
 import pytest
 from price_tracker import repository
 from price_tracker.db import engine
+from price_tracker.models import Product
 from price_tracker.parser import ProductInfo
 from price_tracker.repository import ProductRepository
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 
@@ -101,3 +103,40 @@ def test_update_price(repo, user_id, info):
 
     assert repo.update_price(product_id, new_price) is None
     assert len(repo.get_history(user_id, product_id)) == 2
+
+
+def test_unique_product_constraint(repo, user_id, info):
+    url = "https://example.com/book"
+
+    repo.add_product(user_id, "test", url, info)
+    product = repo.get_products(user_id)[0]
+
+    with repository.Session() as session:
+        duplicate = Product(
+            user_id=product.user_id,
+            name=info.name,
+            url=url,
+            current_price=info.price,
+            currency=info.currency,
+        )
+        session.add(duplicate)
+
+        with pytest.raises(IntegrityError) as error:
+            session.flush()
+
+        assert "uq_products_user_id_url" in str(error.value)
+        session.rollback()
+
+
+def test_same_product_for_different_users(repo, user_id, info):
+    url = "https://example.com/book"
+    other_user = user_id + 1
+
+    first = repo.add_product(user_id, "test", url, info)
+    second = repo.add_product(other_user, "test", url, info)
+
+    assert first is not None
+    assert second is not None
+    assert first != second
+    assert len(repo.get_products(user_id)) == 1
+    assert len(repo.get_products(other_user)) == 1

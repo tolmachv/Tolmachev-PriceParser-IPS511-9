@@ -12,7 +12,8 @@ stylecop
 Meziantou
 ASPNETCORE
 buildtransitive
-contentfilesaiogram
+contentfiles
+aiogram
 APScheduler
 SQLAlchemy
 PostgreSQL

@@ -18,5 +18,5 @@ def get_url() -> URL:
     )
 
 
-engine = create_engine(get_url())
+engine = create_engine(get_url(), pool_pre_ping=True)
 Session = sessionmaker(bind=engine)

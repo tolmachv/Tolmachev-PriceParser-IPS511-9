@@ -1,0 +1,61 @@
+classDiagram
+    direction TB
+    class Base {
+        <<DeclarativeBase>>
+    }
+    class User {
+        +int id
+        +int telegram_id
+        +username
+    }
+    class Product {
+        +int id
+        +int user_id
+        +str name
+        +str url
+        +Decimal current_price
+        +str currency
+        +datetime checked_at
+    }
+    class PriceHistory {
+        +int id
+        +int product_id
+        +Decimal price
+        +datetime checked_at
+    }
+    class ProductInfo {
+        +str name
+        +Decimal price
+        +str currency
+    }
+    class ProductParser {
+        +get_product_info(url) ProductInfo
+        +extract_product_info(html) ProductInfo
+    }
+    class ProductRepository {
+        +register(telegram_id, username)
+        +add_product(telegram_id, username, url, info)
+        +get_products(telegram_id)
+        +get_product(telegram_id, product_id)
+        +update_product(telegram_id, product_id, name)
+        +remove_product(telegram_id, product_id)
+        +get_history(telegram_id, product_id)
+        +get_tracked_products()
+        +update_price(product_id, new_price)
+    }
+    class Monitor {
+        +check_prices(bot)
+        +run(bot, interval)
+    }
+    Base <|-- User
+    Base <|-- Product
+    Base <|-- PriceHistory
+    User "1" --> "0..*" Product : владеет
+    Product "1" --> "0..*" PriceHistory : имеет историю
+    ProductParser ..> ProductInfo : возвращает
+    ProductRepository ..> ProductInfo : принимает
+    ProductRepository ..> User : сохраняет
+    ProductRepository ..> Product : читает и сохраняет
+    ProductRepository ..> PriceHistory : записывает
+    Monitor --> ProductParser : получает цену
+    Monitor --> ProductRepository : хранит результаты

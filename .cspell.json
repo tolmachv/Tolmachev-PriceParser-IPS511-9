@@ -4,35 +4,32 @@
     "@cspell/dict-ru_ru/cspell-ext.json"
   ],
   "language": "en,ru",
-  "enableGlobDot": false,
+"words": [
+    "autonumber",
+    "aiogram",
+    "asyncio",
+    "dataclass",
+    "парсинга",
+    "sessionmaker",
+    "psycopg",
+    "uvicorn",
+    "парсингом"
+],
   "useGitignore": true,
-  "words": [],
   "files": [
-    "sources/Domain/**/*.cs",
-	"sources/API/**/*.cs",
+    "README.md",
+    "sources/**/*.py",
     "docs/**/*.md",
     "docs/**/*.mmd"
   ],
   "ignorePaths": [
-    "bin/**",
-    "obj/**",
-    ".git/**",
-    ".github/**",
-    "docs/html/**",
-    "docs/Doxyfile",
-    "*.csproj",
-    "*.sln",
-    "*.yml",
-    "*.yaml",
-    "dics/**",
-    "package-lock.json",
-    "node_modules/**"
+    ".venv/**",
+    "node_modules/**",
+    "docs/html/**"
   ],
   "dictionaries": [
     "ru-ru",
     "en-us",
-    "russian",
-    "english",
     "project-ru",
     "project-en",
     "project-tech"
@@ -52,18 +49,6 @@
       "name": "project-tech",
       "path": "./dics/tech.txt",
       "addWords": true
-    }
-  ],
-  "overrides": [
-    {
-      "filename": "**/*.cs",
-      "languageId": "csharp",
-      "language": "en,ru"
-    },
-    {
-      "filename": "**/*.md",
-      "languageId": "markdown",
-      "language": "en,ru"
     }
   ]
 }

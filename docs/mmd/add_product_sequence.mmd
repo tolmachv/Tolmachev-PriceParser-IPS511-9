@@ -1,0 +1,33 @@
+sequenceDiagram
+    actor U as Пользователь
+    participant T as Telegram Bot API
+    participant A as aiogram
+    participant P as ProductParser
+    participant S as Сайт
+    participant R as ProductRepository
+    participant DB as PostgreSQL
+    U->>T: Команда /add или кнопка и ссылка
+    A->>T: getUpdates
+    T-->>A: Сообщение
+    A->>P: get_product_info(url)
+    P->>S: HTTP GET
+    S-->>P: HTML
+    alt Данные получены
+        P-->>A: ProductInfo
+        A->>R: add_product(telegram_id, username, url, info)
+        R->>DB: Найти или создать пользователя
+        R->>DB: Найти товар по владельцу и ссылке
+        alt Товар уже существует
+            R-->>A: None
+            A->>T: Сообщение о повторном добавлении
+        else Новый товар
+            R->>DB: INSERT товара и первой цены
+            DB-->>R: ID товара
+            R-->>A: ID товара
+            A->>T: Подтверждение добавления
+        end
+    else Ошибка получения данных
+        P-->>A: Ошибка
+        A->>T: Сообщение об ошибке
+    end
+    T-->>U: Ответ бота
